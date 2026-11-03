@@ -40,7 +40,10 @@
 
 						<label for="poc-document">POC document</label>
 						<input id="poc-document" type="url" placeholder="POC document link" @bind="_metadataDraft.POCDoc" @bind:event="oninput" />
+					</Accordion>
 
+
+					<Accordion Title="Assets">
 						<label for="metadata-assets">Assets</label>
 						<div role="group">
 							<input id="metadata-assets" type="text" placeholder="Asset name" @bind="_newAssetName" @bind:event="oninput" />
@@ -49,10 +52,8 @@
 								<FluentIcon Value="@(new Icons.Regular.Size20.AddCircle())" Color="Microsoft.FluentUI.AspNetCore.Components.Color.Custom" CustomColor="#000000" />
 							</button>
 						</div>
-					</Accordion>
-
-					@if (_metadataDraft.Assets.Count != 0)	{
-						<Accordion Title="Assets">
+						
+						@if (_metadataDraft.Assets.Count != 0)	{
 							<summary>Assets <small><i>(click to toggle)</i></small></summary>
 								<table><tbody>
 									@foreach (var asset in _metadataDraft.Assets)
@@ -67,8 +68,8 @@
 										</tr>
 									}
 								</tbody></table>
-						</Accordion>
-					}
+						}
+					</Accordion>
 
 					<Accordion Title="Go Live Journey">
 
