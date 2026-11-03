@@ -39,7 +39,7 @@
 									<FluentIcon Value="@(new Icons.Regular.Size20.StarOff())" Color="Microsoft.FluentUI.AspNetCore.Components.Color.Custom" CustomColor="#e48500" />
 								}
 							</button>
-							<span>@Opportunity.OppDetails.OppName</span>
+							<span style="@(StageHelper.IsClosedOutcome(AppConfig, Opportunity.GetStageName()) ? "text-decoration: line-through;" : null)">@Opportunity.OppDetails.OppName</span>
 						</td>
 					</tr>
 					<tr>
@@ -69,7 +69,7 @@
 					@if(!string.IsNullOrEmpty(Opportunity.OppDetails.Notes)) {
 						<tr>
 							<td title="Notes"><FluentIcon Value="@(new Icons.Regular.Size20.Notepad())" Color="Microsoft.FluentUI.AspNetCore.Components.Color.Custom" CustomColor="#e48500" /></td>
-							<td style="white-space: pre-wrap;">@Opportunity.OppDetails.Notes</td>
+							<td>@_opportunityNotesMarkup</td>
 						</tr>
 					}
 					@if (Opportunity.OppMetadata is not null) {
@@ -165,7 +165,8 @@
 
 	[Parameter]
 	public EventCallback<string> OnToast { get; set; }
-	Markdown mark = new Markdown();
+	private readonly Markdown _markdown = new();
+	private MarkupString _opportunityNotesMarkup;
 	private MarkupString _meddpiccNotesMarkup;
 	private bool _isTogglingStar;
 
@@ -219,11 +220,16 @@
 		}
 	}
 
-	// on parameter set, if Opportunity is not null and has a MgrNote, convert it to MarkupString
-	protected override void OnParametersSet() {
-		if (Opportunity?.OppMetadata?.MEDDPICC is not null && !string.IsNullOrEmpty(Opportunity.OppMetadata.MEDDPICC.MEDDPICC_Notes)){
-			_meddpiccNotesMarkup = (MarkupString)mark.Transform(Opportunity.OppMetadata.MEDDPICC.MEDDPICC_Notes);
-		}
+	protected override void OnParametersSet()
+	{
+		_opportunityNotesMarkup = string.IsNullOrEmpty(Opportunity?.OppDetails.Notes)
+			? (MarkupString)string.Empty
+			: (MarkupString)_markdown.Transform(Opportunity.OppDetails.Notes);
+
+		var meddpiccNotes = Opportunity?.OppMetadata?.MEDDPICC?.MEDDPICC_Notes;
+		_meddpiccNotesMarkup = string.IsNullOrEmpty(meddpiccNotes)
+			? (MarkupString)string.Empty
+			: (MarkupString)_markdown.Transform(meddpiccNotes);
 	}
 	
 }

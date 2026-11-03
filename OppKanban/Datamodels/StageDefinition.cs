@@ -25,6 +25,10 @@ namespace OppKanban.Datamodels
                 StringComparison.OrdinalIgnoreCase);
         }
 
+        public static bool IsClosedOutcome(IConfigSettings settings, string? stageName) =>
+            GetAllStages(settings).Any(stage =>
+                (stage.IsWonStage || stage.IsClosedLostStage) && IsSameStage(stageName, stage));
+
         private static string NormalizeStageName(string stageName)
         {
             return string.Concat(stageName.Where(character => !char.IsWhiteSpace(character)));

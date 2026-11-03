@@ -4,6 +4,8 @@
 @using MongoDB.Driver.Search;
 @using MongoDB.Bson.Serialization.Attributes;
 @using Microsoft.FluentUI.AspNetCore.Components;
+@using OppKanban.Datamodels
+@inject IConfigSettings AppConfig
 
 <div class="autocomplete" style="width:@Width">
         <BasicSearchBar SearchTerm="@_oppName" Placeholder="Opportunity Name..." OnSearchCallback="@SearchOpportunityName" />
@@ -12,7 +14,7 @@
         <ul class="options">
             @foreach (var opp in _oppList) {
                 <li class="option" @onclick="@(()=>SelectOpp(opp))">
-                        <strong><FluentIcon Value="@(new Icons.Regular.Size20.ReceiptMoney())" Color="Microsoft.FluentUI.AspNetCore.Components.Color.Custom" CustomColor="#e48500" /> @opp.OppName</strong><br />
+                        <strong><FluentIcon Value="@(new Icons.Regular.Size20.ReceiptMoney())" Color="Microsoft.FluentUI.AspNetCore.Components.Color.Custom" CustomColor="#e48500" /> <span style="@(StageHelper.IsClosedOutcome(AppConfig, opp.Status) ? "text-decoration: line-through;" : null)">@opp.OppName</span></strong><br />
                         <small><FluentIcon Value="@(new Icons.Regular.Size16.Building())" Color="Microsoft.FluentUI.AspNetCore.Components.Color.Custom" CustomColor="#e48500" />@opp.AccountName</small>
                 </li>
             }

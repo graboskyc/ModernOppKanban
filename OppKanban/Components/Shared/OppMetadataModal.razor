@@ -343,6 +343,7 @@
 		_newFeedbackType = FeedbackType.NiceToHave;
 		_newEventName = string.Empty;
 		_isPreviewingNotes = true;
+		_notesPreviewMarkup = (MarkupString)string.Empty;
 
 		try
 		{
@@ -393,6 +394,8 @@
 					MEDDPICC = metadata.MEDDPICC ?? new MEDDPICC()
 				};
 			}
+
+			UpdateNotesPreview();
 		}
 		catch (Exception ex)
 		{
@@ -611,12 +614,17 @@
 	{
 		if (!_isPreviewingNotes)
 		{
-			var notes = _metadataDraft.MEDDPICC.MEDDPICC_Notes;
-			_notesPreviewMarkup = string.IsNullOrEmpty(notes)
-				? (MarkupString)string.Empty
-				: (MarkupString)_markdown.Transform(notes);
+			UpdateNotesPreview();
 		}
 
 		_isPreviewingNotes = !_isPreviewingNotes;
+	}
+
+	private void UpdateNotesPreview()
+	{
+		var notes = _metadataDraft.MEDDPICC.MEDDPICC_Notes;
+		_notesPreviewMarkup = string.IsNullOrEmpty(notes)
+			? (MarkupString)string.Empty
+			: (MarkupString)_markdown.Transform(notes);
 	}
 }

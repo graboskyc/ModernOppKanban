@@ -129,7 +129,7 @@ else
 										{
 											<span>@opp.OppMetadata.Emoji</span>
 										}
-										<spaan>@opp.OppDetails.OppName</spaan>										
+										<span style="@(StageHelper.IsClosedOutcome(AppConfig, opp.GetStageName()) ? "text-decoration: line-through;" : null)">@opp.OppDetails.OppName</span>
 									</h3>
 									<h6 class="account-name">@opp.OppDetails.AccountName</h6>
 								</div>
