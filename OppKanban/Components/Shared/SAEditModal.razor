@@ -120,6 +120,9 @@
                         <option value="@risk">@risk</option>
                     }
                 </select>
+
+                <label for="sa-notes">Notes</label>
+                <textarea id="sa-notes" @bind="_draft.Notes"></textarea>
             </Accordion>
 
             <Accordion Title="Territory Alignment">
@@ -199,6 +202,7 @@
             CurrentSI = SA.CurrentSI,
             Talent = SA.Talent,
             Risk = SA.Risk,
+            Notes = SA.Notes,
             Alignment = SA.Alignment?.ToList() ?? new List<string>()
         };
         _errorMessage = string.Empty;
@@ -293,6 +297,7 @@
                     .Set(sa => sa.CurrentSI, _draft.CurrentSI)
                     .Set(sa => sa.Talent, _draft.Talent)
                     .Set(sa => sa.Risk, _draft.Risk)
+                    .Set(sa => sa.Notes, _draft.Notes)
                     .Set(sa => sa.Alignment, _draft.Alignment);
 
                 savedSA = await SACollection.FindOneAndUpdateAsync(

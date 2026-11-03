@@ -1,0 +1,90 @@
+@if (Emojis.Any())
+{
+    <div class="emoji-filter">
+        @if (_isOpen)
+        {
+            <button class="emoji-filter-backdrop" type="button" aria-label="Close emoji filter" @onclick="CloseDropdown"></button>
+        }
+
+        <button class="emoji-filter-trigger" type="button" aria-expanded="@_isOpen" aria-haspopup="listbox" @onclick="ToggleOpen">
+            <span>@SelectionLabel</span>
+            <span class="emoji-filter-caret" aria-hidden="true"></span>
+        </button>
+
+        @if (_isOpen)
+        {
+            <div class="emoji-filter-options" role="group" aria-label="Opportunity emojis">
+                <div class="emoji-filter-actions">
+                    <button class="emoji-filter-action" type="button" @onclick="SelectAllAsync">Select all</button>
+                    <button class="emoji-filter-action" type="button" @onclick="ClearAllAsync">Clear all</button>
+                </div>
+
+                @foreach (var emoji in Emojis)
+                {
+                    <label>
+                        <input type="checkbox"
+                               checked="@IsSelected(emoji)"
+                               @onchange="() => ToggleEmojiAsync(emoji)" />
+                        <span>@emoji</span>
+                    </label>
+                }
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter]
+    public IEnumerable<string> Emojis { get; set; } = Enumerable.Empty<string>();
+
+    [Parameter]
+    public string[] SelectedEmojis { get; set; } = Array.Empty<string>();
+
+    [Parameter]
+    public EventCallback<string[]> SelectedEmojisChanged { get; set; }
+
+    private bool _isOpen;
+
+    private string SelectionLabel => SelectedEmojis.Length == 0
+        ? "All emojis"
+        : $"{SelectedEmojis.Length} emoji{(SelectedEmojis.Length == 1 ? string.Empty : "s")} selected";
+
+    private bool IsSelected(string emoji) => SelectedEmojis.Contains(emoji, StringComparer.Ordinal);
+
+    private void ToggleOpen()
+    {
+        _isOpen = !_isOpen;
+    }
+
+    private void CloseDropdown()
+    {
+        _isOpen = false;
+    }
+
+    private async Task ToggleEmojiAsync(string emoji)
+    {
+        var selectedEmojis = SelectedEmojis.ToHashSet(StringComparer.Ordinal);
+
+        if (!selectedEmojis.Add(emoji))
+        {
+            selectedEmojis.Remove(emoji);
+        }
+
+        await SelectedEmojisChanged.InvokeAsync(selectedEmojis.OrderBy(value => value, StringComparer.Ordinal).ToArray());
+    }
+
+    private async Task SelectAllAsync()
+    {
+        var selectedEmojis = Emojis
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(value => value, StringComparer.Ordinal)
+            .ToArray();
+
+        await SelectedEmojisChanged.InvokeAsync(selectedEmojis);
+    }
+
+    private async Task ClearAllAsync()
+    {
+        await SelectedEmojisChanged.InvokeAsync(Array.Empty<string>());
+    }
+}

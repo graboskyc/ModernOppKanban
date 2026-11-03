@@ -29,6 +29,9 @@
 
 					<Accordion Title="Basics">
 						
+						<label for="opportunity-emoji">Opportunity emoji</label>
+						<input id="opportunity-emoji" type="text" placeholder="Enter an emoji" @bind="_metadataDraft.Emoji" @bind:event="oninput" />
+
 						<label for="sa-likelihood">SA likelihood <small>@_metadataDraft.SaLikelihood.ToString("0")%</small></label>
 						<input id="sa-likelihood" type="range" min="0" max="100" step="5" @bind="_metadataDraft.SaLikelihood" />
 
@@ -379,6 +382,7 @@
 				{
 					Id = metadata.Id,
 					OppId = metadata.OppId,
+					Emoji = metadata.Emoji,
 					SizingLink = metadata.SizingLink,
 					POCDoc = metadata.POCDoc,
 					SaLikelihood = metadata.SaLikelihood,
@@ -427,6 +431,7 @@
 			var filter = Builders<OppMetadata>.Filter.Eq(x => x.OppId, Opportunity.Id);
 			var update = Builders<OppMetadata>.Update
 				.Set(x => x.OppId, Opportunity.Id)
+				.Set(x => x.Emoji, _metadataDraft.Emoji)
 				.Set(x => x.SizingLink, _metadataDraft.SizingLink)
 				.Set(x => x.POCDoc, _metadataDraft.POCDoc)
 				.Set(x => x.SaLikelihood, _metadataDraft.SaLikelihood)

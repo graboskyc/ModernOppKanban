@@ -83,6 +83,7 @@
 	<div class="stack-vertical">
 		<CloseYearFilter Quarters="CloseQuarters" SelectedQuarters="_selectedCloseQuarters" SelectedQuartersChanged="HandleCloseQuartersChangedAsync" />
 		<SAFilter SAs="SalesArchitects" SelectedSAs="_selectedSAs" SelectedSAsChanged="HandleSAsChangedAsync" />
+		<EmojiFilter Emojis="Emojis" SelectedEmojis="_selectedEmojis" SelectedEmojisChanged="HandleEmojisChangedAsync" />
 	</div>
 </div>
 
@@ -123,6 +124,10 @@ else
 										@if(opp.OppMetadata?.IsStarred == true)
 										{
 											<FluentIcon Value="@(new Icons.Regular.Size20.Star())" Color="Microsoft.FluentUI.AspNetCore.Components.Color.Custom" CustomColor="#e48500" />
+										}
+										@if (!string.IsNullOrWhiteSpace(opp.OppMetadata?.Emoji))
+										{
+											<span>@opp.OppMetadata.Emoji</span>
 										}
 										<spaan>@opp.OppDetails.OppName</spaan>										
 									</h3>
@@ -211,15 +216,18 @@ else
 	private const string ShowStarredOnlyStorageKey = "opp-kanban:show-starred-only";
 	private const string CloseQuartersStorageKey = "opp-kanban:close-quarters";
 	private const string SalesArchitectsStorageKey = "opp-kanban:sales-architects";
+	private const string EmojisStorageKey = "opp-kanban:emojis";
 	private bool _showClosedStages = true;
 	private bool _showRenewalStages = true;
 	private bool _showOnlyValidation;
 	private bool _showOnlyStarred;
 	private string[] _selectedCloseQuarters = Array.Empty<string>();
 	private string[] _selectedSAs = Array.Empty<string>();
+	private string[] _selectedEmojis = Array.Empty<string>();
 	private OppBase? _selectedOpp;
 	private bool _isLoading = true;
 	private bool _isMetadataModalOpen;
+	private bool _emojiFilterPreferencesLoaded;
 	private string _errorMessage = string.Empty;
 	private string _statusMessage = string.Empty;
 	private bool _showToast;
@@ -231,42 +239,65 @@ else
 
 	protected override async Task OnAfterRenderAsync(bool firstRender)
 	{
-		if (!firstRender)
+		if (firstRender)
 		{
-			return;
+			var storedValue = await JS.InvokeAsync<string?>("oppFilterStorage.getValue", ShowClosedStagesStorageKey);
+			if (bool.TryParse(storedValue, out var showClosedStages))
+			{
+				_showClosedStages = showClosedStages;
+			}
+
+			var storedRenewalValue = await JS.InvokeAsync<string?>("oppFilterStorage.getValue", ShowRenewalStagesStorageKey);
+			if (bool.TryParse(storedRenewalValue, out var showRenewalStages))
+			{
+				_showRenewalStages = showRenewalStages;
+			}
+
+			var storedStarredValue = await JS.InvokeAsync<string?>("oppFilterStorage.getValue", ShowStarredOnlyStorageKey);
+			if (bool.TryParse(storedStarredValue, out var showOnlyStarred))
+			{
+				_showOnlyStarred = showOnlyStarred;
+			}
+
+			var storedCloseQuarters = await JS.InvokeAsync<string[]?>("oppFilterStorage.getCloseQuarters", CloseQuartersStorageKey);
+			if (storedCloseQuarters is not null)
+			{
+				_selectedCloseQuarters = storedCloseQuarters;
+			}
+
+			var storedSAs = await JS.InvokeAsync<string[]?>("oppFilterStorage.getValue", SalesArchitectsStorageKey);
+			if (storedSAs is not null)
+			{
+				_selectedSAs = storedSAs;
+			}
 		}
 
-		var storedValue = await JS.InvokeAsync<string?>("oppFilterStorage.getValue", ShowClosedStagesStorageKey);
-		if (bool.TryParse(storedValue, out var showClosedStages))
+		if (!_emojiFilterPreferencesLoaded && !_isLoading)
 		{
-			_showClosedStages = showClosedStages;
+			var storedEmojis = await JS.InvokeAsync<string[]?>("oppFilterStorage.getValue", EmojisStorageKey);
+			_emojiFilterPreferencesLoaded = true;
+			if (storedEmojis is not null)
+			{
+				var availableEmojis = Emojis.ToHashSet(StringComparer.Ordinal);
+				_selectedEmojis = storedEmojis
+					.Where(emoji => availableEmojis.Contains(emoji))
+					.Distinct(StringComparer.Ordinal)
+					.OrderBy(emoji => emoji, StringComparer.Ordinal)
+					.ToArray();
+
+				if (!storedEmojis.SequenceEqual(_selectedEmojis, StringComparer.Ordinal))
+				{
+					await PersistEmojisAsync();
+				}
+			}
+
+			StateHasChanged();
 		}
 
-		var storedRenewalValue = await JS.InvokeAsync<string?>("oppFilterStorage.getValue", ShowRenewalStagesStorageKey);
-		if (bool.TryParse(storedRenewalValue, out var showRenewalStages))
+		if (firstRender)
 		{
-			_showRenewalStages = showRenewalStages;
+			StateHasChanged();
 		}
-
-		var storedStarredValue = await JS.InvokeAsync<string?>("oppFilterStorage.getValue", ShowStarredOnlyStorageKey);
-		if (bool.TryParse(storedStarredValue, out var showOnlyStarred))
-		{
-			_showOnlyStarred = showOnlyStarred;
-		}
-
-		var storedCloseQuarters = await JS.InvokeAsync<string[]?>("oppFilterStorage.getCloseQuarters", CloseQuartersStorageKey);
-		if (storedCloseQuarters is not null)
-		{
-			_selectedCloseQuarters = storedCloseQuarters;
-		}
-
-		var storedSAs = await JS.InvokeAsync<string[]?>("oppFilterStorage.getValue", SalesArchitectsStorageKey);
-		if (storedSAs is not null)
-		{
-			_selectedSAs = storedSAs;
-		}
-
-		StateHasChanged();
 	}
 
 	protected override async Task OnInitializedAsync()
@@ -355,7 +386,7 @@ else
 		return Task.CompletedTask;
 	}
 
-	private void HandleMetadataSaved(OppMetadata metadata)
+	private async Task HandleMetadataSaved(OppMetadata metadata)
 	{
 		if (_selectedOpp is null)
 		{
@@ -370,6 +401,16 @@ else
 		if (_selectedSearchOpp?.OppDetails.Id == _selectedOpp.Id)
 		{
 			_selectedSearchOpp.OppMetadata = metadata;
+		}
+
+		var availableEmojis = Emojis.ToHashSet(StringComparer.Ordinal);
+		var selectedEmojis = _selectedEmojis
+			.Where(emoji => availableEmojis.Contains(emoji))
+			.ToArray();
+		if (!_selectedEmojis.SequenceEqual(selectedEmojis, StringComparer.Ordinal))
+		{
+			_selectedEmojis = selectedEmojis;
+			await PersistEmojisAsync();
 		}
 	}
 
@@ -451,11 +492,25 @@ else
 		.Distinct(StringComparer.Ordinal)
 		.OrderBy(name => name, StringComparer.OrdinalIgnoreCase);
 
+	private string[] Emojis => _opps
+		.Select(opp => opp.OppMetadata?.Emoji?.Trim())
+		.Where(emoji => !string.IsNullOrWhiteSpace(emoji))
+		.Select(emoji => emoji!)
+		.Distinct(StringComparer.Ordinal)
+		.OrderBy(emoji => emoji, StringComparer.Ordinal)
+		.ToArray();
+
+	private string EmojiSelectionLabel => _selectedEmojis.Length == 0
+		? "All emojis"
+		: $"{_selectedEmojis.Length} emoji{(_selectedEmojis.Length == 1 ? string.Empty : "s")} selected";
+
 	private IEnumerable<OppView> FilteredOpps => _opps.Where(opp =>
 		(_selectedCloseQuarters.Length == 0
 			|| _selectedCloseQuarters.Contains(FiscalQuarterHelper.GetQuarterKey(opp.OppDetails.CloseDate, AppConfig.FiscalYearStart), StringComparer.Ordinal))
 		&& (_selectedSAs.Length == 0
 			|| _selectedSAs.Contains(opp.OppDetails.PrimarySA, StringComparer.Ordinal))
+		&& (_selectedEmojis.Length == 0
+			|| _selectedEmojis.Contains(opp.OppMetadata?.Emoji?.Trim() ?? string.Empty, StringComparer.Ordinal))
 		&& (!_showOnlyStarred || opp.OppMetadata?.IsStarred == true));
 
 	private decimal StarredOppsIrr => _opps
@@ -493,6 +548,17 @@ else
 	{
 		_selectedSAs = selectedSAs;
 		await JS.InvokeVoidAsync("oppFilterStorage.setValue", SalesArchitectsStorageKey, _selectedSAs);
+	}
+
+	private async Task HandleEmojisChangedAsync(string[] selectedEmojis)
+	{
+		_selectedEmojis = selectedEmojis;
+		await PersistEmojisAsync();
+	}
+
+	private Task PersistEmojisAsync()
+	{
+		return JS.InvokeVoidAsync("oppFilterStorage.setValue", EmojisStorageKey, _selectedEmojis).AsTask();
 	}
 
 	private async Task ToggleClosedStages()

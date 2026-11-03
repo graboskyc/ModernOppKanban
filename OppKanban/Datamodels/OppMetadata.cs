@@ -65,6 +65,8 @@ namespace OppKanban.Datamodels
         public ObjectId Id {get;set;}
         [BsonElement("oppId")]
         public string OppId {get;set;} = "";
+        [BsonElement("emoji")]
+        public string Emoji {get;set;} = "";
         [BsonElement("sizingLink")]
         public string SizingLink {get;set;} = "";
         [BsonElement("pocDoc")]

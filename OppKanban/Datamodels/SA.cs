@@ -36,6 +36,8 @@ namespace OppKanban.Datamodels
         public string Name {get;set;} = "";
         [BsonElement("email")]
         public string Email {get;set;} = "";
+        [BsonElement("notes")]
+        public string Notes {get;set;} = "";
         [BsonElement("sfdcName")]
         public string SfdcName {get;set;} = "";
         [BsonElement("linkToOneOnOneDoc")]
