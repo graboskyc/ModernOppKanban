@@ -1,3 +1,8 @@
+@using MongoDB.Driver
+@using OppKanban.Datamodels
+@inject IMongoCollection<SA> SACollection
+@inject ILogger<SAFilter> Logger
+
 <div class="sa-filter">
     @if (_isOpen)
     {
@@ -15,7 +20,13 @@
             <div class="sa-filter-actions">
                 <button class="sa-filter-action" type="button" @onclick="SelectAllAsync">Select all</button>
                 <button class="sa-filter-action" type="button" @onclick="ClearAllAsync">Clear all</button>
+                <button class="sa-filter-action" type="button" @onclick="MySAsAsync">My SAs</button>
             </div>
+
+            @if (!string.IsNullOrWhiteSpace(_errorMessage))
+            {
+                <p class="text-danger" role="alert">@_errorMessage</p>
+            }
 
             @foreach (var sa in SAs.OrderBy(name => name, StringComparer.OrdinalIgnoreCase))
             {
@@ -41,6 +52,7 @@
     public EventCallback<string[]> SelectedSAsChanged { get; set; }
 
     private bool _isOpen;
+    private string _errorMessage = string.Empty;
 
     private string SelectionLabel => SelectedSAs.Length == 0
         ? "All SAs"
@@ -80,8 +92,36 @@
         await SelectedSAsChanged.InvokeAsync(selectedSAs);
     }
 
-    private async Task ClearAllAsync()
+    private Task ClearAllAsync()
     {
-        await SelectedSAsChanged.InvokeAsync(Array.Empty<string>());
+        return SelectedSAsChanged.InvokeAsync(Array.Empty<string>());
+    }
+
+    private async Task MySAsAsync()
+    {
+        _errorMessage = string.Empty;
+
+        try
+        {
+            var sfdcNames = (await SACollection
+                .Find(FilterDefinition<SA>.Empty)
+                .Project(sa => sa.SfdcName)
+                .ToListAsync())
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var selectedSAs = SAs
+                .Where(name => sfdcNames.Contains(name))
+                .Distinct(StringComparer.Ordinal)
+                .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+            await SelectedSAsChanged.InvokeAsync(selectedSAs);
+        }
+        catch (MongoException exception)
+        {
+            Logger.LogError(exception, "Unable to load sales architects for the SA filter.");
+            _errorMessage = "Unable to load SAs. Please try again.";
+        }
     }
 }
