@@ -28,7 +28,7 @@
                 <p class="text-danger" role="alert">@_errorMessage</p>
             }
 
-            @foreach (var sa in SAs.OrderBy(name => name, StringComparer.OrdinalIgnoreCase))
+            @foreach (var sa in AvailableSAs.OrderBy(name => name, StringComparer.OrdinalIgnoreCase))
             {
                 <label>
                     <input type="checkbox"
@@ -42,6 +42,8 @@
 </div>
 
 @code {
+    public const string UnassignedSAName = "Unassigned SA";
+
     [Parameter]
     public IEnumerable<string> SAs { get; set; } = Enumerable.Empty<string>();
 
@@ -54,11 +56,22 @@
     private bool _isOpen;
     private string _errorMessage = string.Empty;
 
-    private string SelectionLabel => SelectedSAs.Length == 0
-        ? "All SAs"
-        : $"{SelectedSAs.Length} SA{(SelectedSAs.Length == 1 ? string.Empty : "s")} selected";
+    private IEnumerable<string> AvailableSAs => SAs
+        .Where(name => !string.IsNullOrWhiteSpace(name))
+        .Select(name => name.Trim())
+        .Distinct(StringComparer.Ordinal);
 
-    private bool IsSelected(string sa) => SelectedSAs.Contains(sa, StringComparer.Ordinal);
+    private string[] ValidSelectedSAs => SelectedSAs
+        .Where(name => !string.IsNullOrWhiteSpace(name))
+        .Select(name => name.Trim())
+        .Distinct(StringComparer.Ordinal)
+        .ToArray();
+
+    private string SelectionLabel => ValidSelectedSAs.Length == 0
+        ? "All SAs"
+        : $"{ValidSelectedSAs.Length} SA{(ValidSelectedSAs.Length == 1 ? string.Empty : "s")} selected";
+
+    private bool IsSelected(string sa) => ValidSelectedSAs.Contains(sa, StringComparer.Ordinal);
 
     private void ToggleOpen()
     {
@@ -72,7 +85,7 @@
 
     private async Task ToggleSAAsync(string sa)
     {
-        var selectedSAs = SelectedSAs.ToHashSet(StringComparer.Ordinal);
+        var selectedSAs = ValidSelectedSAs.ToHashSet(StringComparer.Ordinal);
 
         if (!selectedSAs.Add(sa))
         {
@@ -84,7 +97,7 @@
 
     private async Task SelectAllAsync()
     {
-        var selectedSAs = SAs
+        var selectedSAs = AvailableSAs
             .Distinct(StringComparer.Ordinal)
             .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
             .ToArray();
@@ -110,7 +123,7 @@
                 .Where(name => !string.IsNullOrWhiteSpace(name))
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            var selectedSAs = SAs
+            var selectedSAs = AvailableSAs
                 .Where(name => sfdcNames.Contains(name))
                 .Distinct(StringComparer.Ordinal)
                 .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)

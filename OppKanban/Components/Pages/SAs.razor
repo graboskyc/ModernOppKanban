@@ -48,7 +48,12 @@ else
                                     <span title="Anniversary Date: @sa.HireDate.ToShortDateString()"> 🎉</span>
                                 }
                             </td>
-                            <td>@sa.Title</td>
+                            <td>
+                                @sa.Title
+                                <div>
+                                    <small>Employeed @FormatTenure(sa.HireDate) and in role @FormatTenure(sa.LastPromoDate)</small>
+                                </div>
+                            </td>
                             <td role="group">
                                 @if (!string.IsNullOrWhiteSpace(sa.LinkToOneOnOneDoc) && Uri.IsWellFormedUriString(sa.LinkToOneOnOneDoc, UriKind.Absolute))
                                 {
@@ -201,5 +206,42 @@ else
         }
 
         return false;
+    }
+
+    private static string FormatTenure(DateTime startDate)
+    {
+        var today = DateTime.Today;
+
+        if (startDate > today)
+        {
+            return "0 months";
+        }
+
+        var years = today.Year - startDate.Year;
+        var months = today.Month - startDate.Month;
+        if (today.Day < startDate.Day)
+        {
+            months--;
+        }
+
+        if (months < 0)
+        {
+            years--;
+            months += 12;
+        }
+
+        if (years > 0)
+        {
+            var yearText = years == 1 ? "1 year" : $"{years} years";
+            if (months == 0)
+            {
+                return yearText;
+            }
+
+            var monthText = months == 1 ? "1 month" : $"{months} months";
+            return $"{yearText}, {monthText}";
+        }
+
+        return months == 1 ? "1 month" : $"{months} months";
     }
 }

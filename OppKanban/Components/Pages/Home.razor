@@ -268,7 +268,11 @@ else
 			var storedSAs = await JS.InvokeAsync<string[]?>("oppFilterStorage.getValue", SalesArchitectsStorageKey);
 			if (storedSAs is not null)
 			{
-				_selectedSAs = storedSAs;
+				_selectedSAs = storedSAs
+					.Where(name => !string.IsNullOrWhiteSpace(name))
+					.Select(NormalizeSAName)
+					.Distinct(StringComparer.Ordinal)
+					.ToArray();
 			}
 		}
 
@@ -488,7 +492,7 @@ else
 
 	private IEnumerable<string> SalesArchitects => _opps
 		.Select(opp => opp.OppDetails.PrimarySA)
-		.Where(name => !string.IsNullOrWhiteSpace(name))
+		.Select(NormalizeSAName)
 		.Distinct(StringComparer.Ordinal)
 		.OrderBy(name => name, StringComparer.OrdinalIgnoreCase);
 
@@ -508,7 +512,7 @@ else
 		(_selectedCloseQuarters.Length == 0
 			|| _selectedCloseQuarters.Contains(FiscalQuarterHelper.GetQuarterKey(opp.OppDetails.CloseDate, AppConfig.FiscalYearStart), StringComparer.Ordinal))
 		&& (_selectedSAs.Length == 0
-			|| _selectedSAs.Contains(opp.OppDetails.PrimarySA, StringComparer.Ordinal))
+			|| _selectedSAs.Contains(NormalizeSAName(opp.OppDetails.PrimarySA), StringComparer.Ordinal))
 		&& (_selectedEmojis.Length == 0
 			|| _selectedEmojis.Contains(opp.OppMetadata?.Emoji?.Trim() ?? string.Empty, StringComparer.Ordinal))
 		&& (!_showOnlyStarred || opp.OppMetadata?.IsStarred == true));
@@ -546,9 +550,16 @@ else
 
 	private async Task HandleSAsChangedAsync(string[] selectedSAs)
 	{
-		_selectedSAs = selectedSAs;
+		_selectedSAs = selectedSAs
+			.Where(name => !string.IsNullOrWhiteSpace(name))
+			.Select(NormalizeSAName)
+			.Distinct(StringComparer.Ordinal)
+			.ToArray();
 		await JS.InvokeVoidAsync("oppFilterStorage.setValue", SalesArchitectsStorageKey, _selectedSAs);
 	}
+
+	private static string NormalizeSAName(string? name) =>
+		string.IsNullOrWhiteSpace(name) ? SAFilter.UnassignedSAName : name.Trim();
 
 	private async Task HandleEmojisChangedAsync(string[] selectedEmojis)
 	{
